@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>💹 Investment Opinion Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen font-sans">
+
+<!-- ══ 顶栏 ══════════════════════════════════════════ -->
+<header class="bg-gray-900/95 backdrop-blur border-b border-gray-800 px-5 py-3 flex items-center justify-between sticky top-0 z-50">
+  <div class="flex items-center gap-3">
+    <span class="text-xl">💹</span>
+    <span class="font-bold text-white tracking-tight">Investment Tracker</span>
+    <span id="live-badge" class="hidden items-center gap-1 text-xs bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full">
+      <span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse inline-block"></span>LIVE
+    </span>
+  </div>
+  <div class="flex items-center gap-2">
+    <select id="hours-select" class="bg-gray-800 border border-gray-700 text-xs rounded-lg px-2.5 py-1.5 text-gray-300">
+      <option value="6">近6h</option>
+      <option value="24" selected>近24h</option>
+      <option value="48">近2天</option>
+      <option value="168">近7天</option>
+      <option value="720">近30天</option>
+      <option value="4380">近半年</option>
+    </select>
+    <div class="relative">
+      <input id="search-input" type="text" placeholder="搜索…" class="bg-gray-800 border border-gray-700 text-xs rounded-lg pl-7 pr-3 py-1.5 w-36 text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+      <svg class="absolute left-2 top-2 w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    </div>
+    <button onclick="loadAll()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg transition">↻ 刷新</button>
+    <button onclick="exportCSV()" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 px-3 py-1.5 rounded-lg transition">⬇ CSV</button>
+  </div>
+</header>
+
+<!-- ══ 主体：左右布局 ══════════════════════════════════ -->
+<div class="max-w-screen-2xl mx-auto flex gap-4 px-4 py-4">
+
+  <!-- ── 左侧边栏 ── -->
+  <aside class="w-72 flex-shrink-0 space-y-4">
+
+    <!-- 统计卡片 -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-semibold text-gray-400 uppercase tracking-wide">概览</span>
+        <span id="stat-period" class="text-xs text-gray-600">近24h</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <div class="bg-gray-800/60 rounded-lg p-2.5">
+          <div class="text-xs text-gray-500">总观点</div>
+          <div id="stat-total" class="text-2xl font-bold text-white">—</div>
+        </div>
+        <div class="bg-gray-800/60 rounded-lg p-2.5">
+          <div class="text-xs text-gray-500">已分析</div>
+          <div id="stat-analyzed" class="text-2xl font-bold text-purple-400">—</div>
+        </div>
+        <div class="bg-green-950/40 border border-green-900/30 rounded-lg p-2.5">
+          <div class="text-xs text-green-600">🟢 看多</div>
+          <div id="stat-bull" class="text-2xl font-bold text-green-400">—</div>
+          <div id="stat-bull-pct" class="text-xs text-green-700">—</div>
+        </div>
+        <div class="bg-red-950/40 border border-red-900/30 rounded-lg p-2.5">
+          <div class="text-xs text-red-600">🔴 看空</div>
+          <div id="stat-bear" class="text-2xl font-bold text-red-400">—</div>
+          <div id="stat-bear-pct" class="text-xs text-red-700">—</div>
+        </div>
+      </div>
+      <!-- 情感饼图 -->
+      <canvas id="sentiment-chart" height="120"></canvas>
+    </div>
+
+    <!-- 热门股票 -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+      <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">🔥 热门标的</div>
+      <div id="hot-stocks" class="space-y-2">
+        <div class="text-xs text-gray-600 py-2 text-center">加载中…</div>
+      </div>
+    </div>
+
+    <!-- 作者 -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+      <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">👤 追踪来源</div>
+      <div id="author-list" class="space-y-1.5"></div>
+    </div>
+
+    <!-- 筛选 -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+      <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">筛选</div>
+      <div class="space-y-2">
+        <div class="flex flex-wrap gap-1">
+          <button data-filter="source" data-val="" class="filter-btn active">全部</button>
+          <button data-filter="source" data-val="twitter" class="filter-btn">𝕏 Twitter</button>
+          <button data-filter="source" data-val="telegram" class="filter-btn">✈ Telegram</button>
+        </div>
+        <div class="flex flex-wrap gap-1">
+          <button data-filter="sentiment" data-val="" class="filter-btn active">全部</button>
+          <button data-filter="sentiment" data-val="看多" class="filter-btn bull">🟢 看多</button>
+          <button data-filter="sentiment" data-val="看空" class="filter-btn bear">🔴 看空</button>
+          <button data-filter="sentiment" data-val="中性" class="filter-btn neu">🟡 中性</button>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── 主内容区 ── -->
+  <main class="flex-1 min-w-0 space-y-4">
+
+    <!-- Tab 导航 -->
+    <div class="flex gap-1 bg-gray-900 border border-gray-800 rounded-xl p-1">
+      <button onclick="switchTab('feed')"    class="tab-btn active" id="tab-feed">📰 观点流</button>
+      <button onclick="switchTab('recs')"    class="tab-btn"        id="tab-recs">🤖 AI 综合建议</button>
+      <button onclick="switchTab('stocks')"  class="tab-btn"        id="tab-stocks">📈 股票表现</button>
+      <button onclick="switchTab('authors')" class="tab-btn"        id="tab-authors">🧠 选股策略</button>
+      <button onclick="switchTab('settings')" class="tab-btn"       id="tab-settings">⚙️ 设置</button>
+    </div>
+
+    <!-- ═══ TAB: 观点流 ═══ -->
+    <div id="panel-feed" class="tab-panel">
+      <div id="feed" class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden divide-y divide-gray-800/60">
+        <div class="py-16 text-center text-gray-600 text-sm">正在加载…</div>
+      </div>
+      <div class="flex justify-center pt-3">
+        <button id="load-more-btn" onclick="loadMore()" class="hidden text-xs text-gray-500 hover:text-white transition border border-gray-700 px-4 py-2 rounded-lg">加载更多 ↓</button>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: AI 综合建议 ═══ -->
+    <div id="panel-recs" class="tab-panel hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="text-sm font-medium text-gray-300">基于近期观点的 AI 综合分析</span>
+        <button onclick="generateRecs()" id="gen-rec-btn"
+          class="text-xs bg-purple-700 hover:bg-purple-600 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+          <span>⚡</span><span>重新生成</span>
+        </button>
+      </div>
+      <div id="recs-panel">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 text-center text-gray-500 text-sm">
+          点击「重新生成」生成 AI 综合建议<br>
+          <span class="text-xs text-gray-600">需要在 config.yaml 中启用 AI 分析并填写 Anthropic API Key</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: 股票表现 ═══ -->
+    <div id="panel-stocks" class="tab-panel hidden">
+      <div id="stocks-panel" class="space-y-3">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 text-center text-gray-500 text-sm">
+          正在加载股票数据…
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: 选股策略 ═══ -->
+    <div id="panel-authors" class="tab-panel hidden">
+      <div id="authors-panel" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 text-center text-gray-500 text-sm col-span-2">
+          正在加载作者画像…
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: 设置 ═══ -->
+    <div id="panel-settings" class="tab-panel hidden space-y-5">
+
+      <!-- ⓪ 数据管理 -->
+      <section class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-white">🗑 数据管理</h2>
+            <p class="text-xs text-gray-500 mt-0.5">清空所有已抓取的观点及历史记录（配置和追踪状态不受影响）</p>
+          </div>
+          <button onclick="clearAllData()"
+            class="text-xs bg-red-900 hover:bg-red-800 border border-red-700 text-red-300 px-4 py-2 rounded-lg transition whitespace-nowrap">
+            🗑 清空观点数据
+          </button>
+        </div>
+        <p id="clear-data-status" class="text-xs mt-2 h-4"></p>
+      </section>
+
+      <!-- ① AI 模型配置 -->
+      <section class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-white">🤖 AI 分析模型</h2>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <span class="text-xs text-gray-400">启用深度分析</span>
+            <div class="relative">
+              <input type="checkbox" id="ai-enabled-toggle" class="sr-only peer" onchange="onAIToggle(this.checked)">
+              <div class="w-9 h-5 bg-gray-700 peer-checked:bg-blue-600 rounded-full transition"></div>
+              <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition peer-checked:translate-x-4"></div>
+            </div>
+          </label>
+        </div>
+
+        <!-- 提供商选择卡片 -->
+        <div id="provider-cards" class="grid grid-cols-5 gap-2 mb-4"></div>
+
+        <!-- 模型下拉 + API Key -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-gray-400 mb-1 block">模型</label>
+            <select id="model-select" class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 mb-1 block">API Key</label>
+            <div class="flex gap-2">
+              <div class="relative flex-1">
+                <input type="password" id="api-key-input" placeholder="粘贴 API Key…"
+                  class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500 pr-8"/>
+                <button onclick="toggleKeyVisibility()" class="absolute right-2 top-2 text-gray-500 hover:text-gray-300 text-xs">👁</button>
+              </div>
+              <button onclick="testApiKey()" id="test-key-btn"
+                class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-200 px-3 py-2 rounded-lg transition whitespace-nowrap">测试</button>
+            </div>
+            <div id="key-test-result" class="text-xs mt-1 h-4"></div>
+          </div>
+        </div>
+
+        <div class="flex justify-end mt-3">
+          <button onclick="saveAISettings()"
+            class="text-xs bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition">
+            💾 保存 AI 设置
+          </button>
+        </div>
+        <div id="ai-save-result" class="text-xs mt-2 text-center h-4"></div>
+      </section>
+
+      <!-- ② X (Twitter) 账号管理 -->
+      <section class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-white">𝕏 Twitter / X 账号</h2>
+          <button onclick="showAddTwitter()" class="text-xs bg-cyan-700 hover:bg-cyan-600 text-white px-3 py-1.5 rounded-lg transition">+ 添加账号</button>
+        </div>
+
+        <!-- 添加表单（隐藏/展开） -->
+        <div id="add-twitter-form" class="hidden mb-4 p-3 bg-gray-800/60 rounded-xl border border-gray-700 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs text-gray-400 mb-1 block">用户名（不含@）</label>
+              <input id="tw-username" type="text" placeholder="e.g. elonmusk"
+                class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+            <div>
+              <label class="text-xs text-gray-400 mb-1 block">显示名称</label>
+              <input id="tw-label" type="text" placeholder="e.g. Elon Musk"
+                class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 mb-1 block">标签（逗号分隔，可选）</label>
+            <input id="tw-tags" type="text" placeholder="e.g. crypto, tesla"
+              class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+          </div>
+          <div class="flex gap-2 justify-end">
+            <button onclick="hideAddTwitter()" class="text-xs text-gray-400 hover:text-white px-3 py-1.5 transition">取消</button>
+            <button onclick="addTwitterAccount()" class="text-xs bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-1.5 rounded-lg transition">添加</button>
+          </div>
+        </div>
+
+        <!-- Twitter Bearer Token -->
+        <div class="mb-4 p-3 bg-gray-800/40 rounded-xl border border-gray-700/50">
+          <label class="text-xs text-gray-400 mb-1 block">Bearer Token（用于拉取推文）</label>
+          <div class="flex gap-2">
+            <input type="password" id="tw-bearer" placeholder="填入后点保存生效…"
+              class="flex-1 bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            <button onclick="saveTwitterKey()" class="text-xs bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded-lg transition">保存</button>
+          </div>
+          <p id="tw-bearer-status" class="text-xs text-gray-500 mt-1"></p>
+        </div>
+
+        <!-- 账号列表 -->
+        <div id="twitter-accounts-list" class="space-y-2"></div>
+      </section>
+
+      <!-- ③ Telegram 频道管理 -->
+      <section class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-white">✈ Telegram 频道 / 群组</h2>
+          <button onclick="showAddTelegram()" class="text-xs bg-blue-700 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg transition">+ 添加频道</button>
+        </div>
+
+        <!-- Telegram 凭证 -->
+        <div class="mb-4 p-3 bg-gray-800/40 rounded-xl border border-gray-700/50 space-y-2">
+          <div class="text-xs text-gray-400 mb-2">账号凭证（在 <a href="https://my.telegram.org/apps" target="_blank" class="text-blue-400 hover:underline">my.telegram.org</a> 获取）</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-xs text-gray-500 mb-0.5 block">API ID</label>
+              <input id="tg-api-id" type="text" placeholder="12345678"
+                class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-1.5 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-0.5 block">API Hash</label>
+              <input id="tg-api-hash" type="password" placeholder="••••••••"
+                class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-1.5 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-0.5 block">手机号</label>
+              <input id="tg-phone" type="text" placeholder="+86138..."
+                class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-1.5 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button onclick="saveTelegramCreds()" class="text-xs bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg transition">保存凭证</button>
+          </div>
+          <p id="tg-creds-status" class="text-xs text-gray-500"></p>
+        </div>
+
+        <!-- Telegram 追踪状态 & 控制按钮 -->
+        <div class="mb-4 p-3 bg-gray-800/40 rounded-xl border border-gray-700/50 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="tg-status-dot" class="w-2.5 h-2.5 rounded-full bg-gray-500 flex-shrink-0"></span>
+            <span id="tg-status-text" class="text-xs text-gray-400 truncate">未启动</span>
+          </div>
+          <div class="flex gap-2 flex-shrink-0">
+            <button id="tg-start-btn" onclick="startTelegram()"
+              class="text-xs bg-blue-700 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg transition whitespace-nowrap">
+              ▶ 启动追踪
+            </button>
+            <button id="tg-stop-btn" onclick="stopTelegram()"
+              class="hidden text-xs bg-red-800 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg transition whitespace-nowrap">
+              ■ 停止
+            </button>
+          </div>
+        </div>
+
+        <!-- 添加频道表单 -->
+        <div id="add-telegram-form" class="hidden mb-4 p-3 bg-gray-800/60 rounded-xl border border-gray-700 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs text-gray-400 mb-1 block">频道用户名 / ID</label>
+              <input id="tg-ch-username" type="text" placeholder="e.g. WallStreetBets"
+                class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+            <div>
+              <label class="text-xs text-gray-400 mb-1 block">显示名称</label>
+              <input id="tg-ch-label" type="text" placeholder="e.g. WSB"
+                class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 mb-1 block">
+              只追踪特定用户发言（逗号分隔用户名，留空=追踪所有人）
+            </label>
+            <input id="tg-ch-filter-users" type="text" placeholder="e.g. elonmusk, DeepValueGuy, 张三"
+              class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            <p class="text-xs text-gray-600 mt-0.5">支持 Telegram 用户名、真实姓名</p>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 mb-1 block">标签（逗号分隔，可选）</label>
+            <input id="tg-ch-tags" type="text" placeholder="e.g. crypto, macro"
+              class="w-full bg-gray-800 border border-gray-700 text-sm rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+          </div>
+          <div class="flex gap-2 justify-end">
+            <button onclick="hideAddTelegram()" class="text-xs text-gray-400 hover:text-white px-3 py-1.5 transition">取消</button>
+            <button onclick="addTelegramChannel()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white px-4 py-1.5 rounded-lg transition">添加</button>
+          </div>
+        </div>
+
+        <!-- 频道列表 -->
+        <div id="telegram-channels-list" class="space-y-2"></div>
+
+        <!-- ④ 历史消息日期范围抓取 -->
+        <div class="mt-4 border-t border-gray-800 pt-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-gray-300">📅 历史消息获取</span>
+            <span class="text-xs text-gray-600">需先启动追踪</span>
+          </div>
+
+          <!-- 参数行 -->
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <div>
+              <label class="text-xs text-gray-500 mb-0.5 block">频道</label>
+              <select id="tg-range-channel"
+                class="w-full bg-gray-800 border border-gray-700 text-xs rounded-lg px-2.5 py-1.5 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                <option value="">— 选择频道 —</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-0.5 block">只看此用户（选填，可多选）</label>
+              <div id="tg-range-user-panel"
+                class="w-full bg-gray-800 border border-gray-700 text-xs rounded-lg px-2.5 py-1.5 text-gray-200 min-h-[2rem]">
+                <div class="text-xs text-gray-600 italic">请先选择频道</div>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div>
+              <label class="text-xs text-gray-500 mb-0.5 block">开始日期</label>
+              <input id="tg-range-from" type="date"
+                class="w-full bg-gray-800 border border-gray-700 text-xs rounded-lg px-2.5 py-1.5 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-0.5 block">结束日期</label>
+              <input id="tg-range-to" type="date"
+                class="w-full bg-gray-800 border border-gray-700 text-xs rounded-lg px-2.5 py-1.5 text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+            </div>
+          </div>
+
+          <!-- 重叠警告 + 操作按钮 -->
+          <div id="tg-overlap-warn" class="hidden mb-2 p-2 bg-yellow-900/30 border border-yellow-700/40 rounded-lg text-xs text-yellow-400"></div>
+          <div class="flex items-center justify-between gap-2">
+            <div id="tg-fetch-progress" class="text-xs text-gray-500 flex-1"></div>
+            <button onclick="fetchTelegramRange()"
+              class="text-xs bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-1.5 rounded-lg transition whitespace-nowrap">
+              ↓ 获取历史消息
+            </button>
+          </div>
+
+          <!-- 已抓取记录 -->
+          <div class="mt-3">
+            <div class="text-xs text-gray-600 mb-1.5">已搜索记录</div>
+            <div id="tg-fetch-history" class="space-y-1 max-h-40 overflow-y-auto">
+              <div class="text-xs text-gray-700 text-center py-2">暂无记录</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div><!-- /panel-settings -->
+
+  </main>
+</div>
+
+<!-- Toast 容器 -->
+<div id="toast-container" class="fixed bottom-5 right-5 flex flex-col gap-2 z-50 pointer-events-none"></div>
+
+<!-- 股票价格弹窗 -->
+<div id="stock-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg">
+    <div class="flex items-center justify-between p-4 border-b border-gray-800">
+      <div>
+        <span id="modal-ticker" class="text-lg font-bold text-white"></span>
+        <span id="modal-name" class="text-sm text-gray-400 ml-2"></span>
+      </div>
+      <button onclick="closeStockModal()" class="text-gray-500 hover:text-white text-xl leading-none">✕</button>
+    </div>
+    <div class="p-4">
+      <div class="flex gap-4 mb-4">
+        <div>
+          <div class="text-xs text-gray-500">当前价格</div>
+          <div id="modal-price" class="text-2xl font-bold text-white">—</div>
+        </div>
+        <div>
+          <div class="text-xs text-gray-500">52周高/低</div>
+          <div id="modal-range" class="text-sm text-gray-300">—</div>
+        </div>
+        <div>
+          <div class="text-xs text-gray-500">市盈率</div>
+          <div id="modal-pe" class="text-sm text-gray-300">—</div>
+        </div>
+      </div>
+      <canvas id="modal-chart" height="150"></canvas>
+      <div id="modal-mentions" class="mt-4 space-y-2 max-h-48 overflow-y-auto"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Telegram 验证码 / 两步验证弹窗 ══════════════════ -->
+<div id="tg-code-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4" style="display:none">
+  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+    <div class="flex items-center gap-2 mb-3">
+      <span class="text-xl">✈️</span>
+      <h3 id="tg-modal-title" class="text-white font-semibold">输入 Telegram 验证码</h3>
+    </div>
+    <p id="tg-modal-desc" class="text-xs text-gray-400 mb-4 leading-relaxed">
+      Telegram 已向你的账号发送验证码，请打开 Telegram App 查看并填入：
+    </p>
+    <input id="tg-code-input" type="text" maxlength="10" placeholder="12345"
+      autocomplete="one-time-code"
+      class="w-full bg-gray-800 border border-gray-600 text-2xl rounded-xl px-4 py-3 text-center text-white tracking-[.4em] focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
+      onkeydown="if(event.key==='Enter') submitTelegramCode()"/>
+    <p id="tg-modal-error" class="text-xs text-red-400 mb-3 hidden"></p>
+    <div class="flex gap-3">
+      <button onclick="hideTgCodeModal()"
+        class="flex-1 text-sm text-gray-400 hover:text-white border border-gray-700 py-2 rounded-xl transition">
+        取消
+      </button>
+      <button id="tg-modal-submit-btn" onclick="submitTelegramCode()"
+        class="flex-1 text-sm bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl transition font-medium">
+        确认
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+twitter:
+  bearer_token: YOUR_TWITTER_BEARER_TOKEN
+  api_key: YOUR_API_KEY
+  api_secret: YOUR_API_SECRET
+  access_token: YOUR_ACCESS_TOKEN
+  access_token_secret: YOUR_ACCESS_TOKEN_SECRET
+  accounts:
+  - username: ExampleAccount
+    label: Example Label
+    tags: []
+  poll_interval_seconds: 300
+
+telegram:
+  api_id: 12345678
+  api_hash: YOUR_API_HASH
+  phone_number: '+1XXXXXXXXXX'
+  session_name: investment_tracker
+  channels:
+  - username: example_channel
+    label: Example Channel
+    filter_users:
+    - John Doe
+    tags: []
+  live_mode: true
+
+filters:
+  investment_keywords:
+  - buy
+  - sell
+  - bullish
+  - bearish
+  - long
+  - short
+  - target price
+  - price target
+  - PT
+  - support
+  - resistance
+  - accumulate
+  - dip
+  - rally
+  - breakout
+  - 看多
+  - 看空
+  - 做多
+  - 做空
+  - 买入
+  - 卖出
+  - 目标价
+  - 支撑位
+  - 压力位
+  - 建仓
+  - 加仓
+  - 减仓
+  - 清仓
+  - 抄底
+  - 逃顶
+  block_keywords:
+  - sponsored
+  - advertisement
+  - promo
+  min_length: 20
+
+ai_analysis:
+  enabled: false
+  provider: anthropic
+  model: claude-haiku-4-5-20251001
+  api_keys:
+    anthropic: YOUR_ANTHROPIC_API_KEY
+    openai: YOUR_OPENAI_API_KEY
+    deepseek: YOUR_DEEPSEEK_API_KEY
+    qwen: YOUR_QWEN_API_KEY
+    grok: YOUR_GROK_API_KEY
+  prompt_template: '分析以下投资相关内容，提取关键信息并用JSON返回：
+
+    - sentiment: 看多/看空/中性
+
+    - assets: 涉及的资产列表（股票代码/加密货币等）
+
+    - key_opinion: 核心观点（一句话摘要）
+
+    - confidence: 确信度（高/中/低）
+
+
+    内容：{text}
+
+    '
+
+notifications:
+  console: true
+  save_to_file: true
+  output_file: opinions.jsonl
+  desktop: false
+  telegram_bot:
+    enabled: false
+    bot_token: YOUR_BOT_TOKEN
+    chat_id: YOUR_CHAT_ID
+
+database:
+  path: investment_opinions.db
+
+dashboard:
+  refresh_seconds: 30
+  max_display_items: 50

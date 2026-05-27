@@ -1,0 +1,150 @@
+/* ── 动画 ── */
+@keyframes slide-in { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+@keyframes toast-in { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+@keyframes fade-in  { from{opacity:0} to{opacity:1} }
+@keyframes pulse-in { 0%{box-shadow:0 0 0 0 rgba(59,130,246,.4)} 70%{box-shadow:0 0 0 8px rgba(59,130,246,0)} 100%{box-shadow:0 0 0 0 rgba(59,130,246,0)} }
+
+.opinion-card  { animation: slide-in .2s ease-out; }
+.toast         { animation: toast-in .3s ease-out; }
+.fade-in       { animation: fade-in  .3s ease-out; }
+.new-highlight { animation: pulse-in .8s ease-out; }
+
+/* ── Tab ── */
+.tab-btn {
+  flex:1; text-align:center; font-size:.75rem; font-weight:500;
+  padding:.5rem .75rem; border-radius:.6rem;
+  color:#9ca3af; transition:all .15s; cursor:pointer;
+}
+.tab-btn:hover  { color:#e5e7eb; background:rgba(255,255,255,.05); }
+.tab-btn.active { background:#3b82f6; color:#fff; }
+
+/* ── 筛选按钮 ── */
+.filter-btn {
+  font-size:.65rem; padding:.2rem .6rem;
+  border-radius:999px; border:1px solid #374151;
+  background:#1f2937; color:#9ca3af;
+  cursor:pointer; transition:.15s;
+}
+.filter-btn:hover { background:#374151; }
+.filter-btn.active{ background:#3b82f6; border-color:#3b82f6; color:#fff; }
+.filter-btn.bull.active { background:#15803d; border-color:#15803d; color:#dcfce7; }
+.filter-btn.bear.active { background:#b91c1c; border-color:#b91c1c; color:#fee2e2; }
+.filter-btn.neu.active  { background:#a16207; border-color:#a16207; color:#fef9c3; }
+
+/* ── 情感标签 ── */
+.badge { font-size:.65rem; padding:.1rem .5rem; border-radius:999px; font-weight:600; }
+.badge-bull { background:rgba(34,197,94,.15);  color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+.badge-bear { background:rgba(239,68,68,.15);  color:#f87171; border:1px solid rgba(239,68,68,.3); }
+.badge-neu  { background:rgba(234,179,8,.15);  color:#fbbf24; border:1px solid rgba(234,179,8,.3); }
+.badge-none { background:rgba(107,114,128,.15);color:#9ca3af; border:1px solid rgba(107,114,128,.3); }
+.badge-tw   { background:rgba(6,182,212,.12);  color:#22d3ee; border:1px solid rgba(6,182,212,.25); }
+.badge-tg   { background:rgba(59,130,246,.12); color:#60a5fa; border:1px solid rgba(59,130,246,.25); }
+.badge-strat{ background:rgba(139,92,246,.15); color:#a78bfa; border:1px solid rgba(139,92,246,.3); }
+.badge-time { background:rgba(245,158,11,.1);  color:#fcd34d; border:1px solid rgba(245,158,11,.25); }
+
+/* ── 资产代码 ── */
+.asset-chip {
+  font-size:.65rem; padding:.1rem .45rem; border-radius:999px; font-weight:700;
+  background:rgba(139,92,246,.15); color:#a78bfa;
+  border:1px solid rgba(139,92,246,.3); cursor:pointer; transition:.15s;
+  letter-spacing:.03em;
+}
+.asset-chip:hover { background:rgba(139,92,246,.35); }
+
+/* ── 深度分析展开 ── */
+.analysis-section {
+  border-top:1px solid rgba(255,255,255,.04);
+  background:rgba(255,255,255,.02);
+  border-radius:0 0 .75rem .75rem;
+}
+.logic-point {
+  display:flex; align-items:flex-start; gap:.5rem;
+  font-size:.75rem; color:#d1d5db; line-height:1.5;
+}
+.logic-point::before { content:"▸"; color:#6366f1; flex-shrink:0; margin-top:.05rem; }
+
+.catalyst-tag {
+  font-size:.65rem; padding:.15rem .5rem; border-radius:.3rem;
+  background:rgba(16,185,129,.12); color:#6ee7b7;
+  border:1px solid rgba(16,185,129,.25);
+}
+.risk-tag {
+  font-size:.65rem; padding:.15rem .5rem; border-radius:.3rem;
+  background:rgba(239,68,68,.1); color:#fca5a5;
+  border:1px solid rgba(239,68,68,.2);
+}
+
+/* ── 股票表现 ── */
+.perf-pos { color:#4ade80; font-weight:600; }
+.perf-neg { color:#f87171; font-weight:600; }
+.perf-neu { color:#9ca3af; }
+
+/* ── 建议卡片 ── */
+.rec-section {
+  background:rgba(255,255,255,.02); border:1px solid rgba(255,255,255,.06);
+  border-radius:.75rem; padding:1rem;
+}
+.next-step-card {
+  background:rgba(59,130,246,.08); border:1px solid rgba(59,130,246,.2);
+  border-radius:.75rem; padding:.75rem 1rem;
+}
+.bullish-ticker {
+  background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.2);
+  border-radius:.5rem; padding:.6rem .75rem;
+}
+.bearish-ticker {
+  background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.2);
+  border-radius:.5rem; padding:.6rem .75rem;
+}
+
+/* ── 作者卡片 ── */
+.author-card {
+  transition:transform .15s, box-shadow .15s;
+}
+.author-card:hover {
+  transform:translateY(-2px);
+  box-shadow:0 6px 24px rgba(0,0,0,.4);
+}
+
+/* ── 滚动条 ── */
+::-webkit-scrollbar        { width:4px; height:4px; }
+::-webkit-scrollbar-track  { background:transparent; }
+::-webkit-scrollbar-thumb  { background:#374151; border-radius:4px; }
+
+/* ── 作者侧边栏 ── */
+.author-chip {
+  cursor:pointer; transition:.15s;
+  font-size:.65rem; padding:.25rem .6rem;
+  border-radius:999px; border:1px solid #374151;
+  background:#1f2937; color:#9ca3af;
+  white-space:nowrap;
+}
+.author-chip:hover,.author-chip.active {
+  background:#3b82f6; border-color:#3b82f6; color:#fff;
+}
+
+/* ── 提供商卡片 ── */
+.provider-card {
+  cursor: pointer;
+  transition: all .15s;
+}
+.provider-card:hover {
+  border-color: #6b7280 !important;
+  background: rgba(255,255,255,.05) !important;
+}
+
+/* ── Toggle switch ── */
+input[type=checkbox].sr-only:checked ~ div {
+  background: #3b82f6;
+}
+input[type=checkbox].sr-only:checked ~ div + div,
+.peer:checked ~ div:last-child {
+  transform: translateX(1rem);
+}
+
+/* ── Settings 分区标题 ── */
+section h2 { letter-spacing: -.01em; }
+
+/* ── line clamp ── */
+.line-clamp-3 { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.line-clamp-5 { display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
